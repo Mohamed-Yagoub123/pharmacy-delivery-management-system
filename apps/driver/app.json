@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "PDMS Driver",
+    "slug": "pdms-driver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "pdms-driver",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0f2b22"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Scan order QR codes to confirm deliveries.",
+        "NSLocationWhenInUseUsageDescription": "Record delivery location when confirming drop-off."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0f2b22"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow PDMS Driver to scan order QR codes."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow PDMS Driver to record delivery location."
+        }
+      ]
+    ]
+  }
+}

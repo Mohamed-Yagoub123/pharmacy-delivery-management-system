@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  PHARMACY_ADMIN
+  PHARMACY_STAFF
+  DRIVER
+}
+
+enum DeliveryStatus {
+  PENDING
+  ASSIGNED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+model Pharmacy {
+  id           String    @id @default(cuid())
+  name         String
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  phone        String
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  users        User[]
+  patients     Patient[]
+  orders       Order[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String?
+  role         UserRole
+  active       Boolean   @default(true)
+  pharmacyId   String?
+  pharmacy     Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  createdOrders Order[]  @relation("OrderCreatedBy")
+  deliveries   Delivery[] @relation("DriverDeliveries")
+
+  @@index([pharmacyId])
+  @@index([role])
+}
+
+model Patient {
+  id           String   @id @default(cuid())
+  pharmacyId   String
+  pharmacy     Pharmacy @relation(fields: [pharmacyId], references: [id])
+  firstName    String
+  lastName     String
+  phone        String
+  email        String?
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  notes        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+
+  @@index([pharmacyId])
+}
+
+model Order {
+  id           String         @id @default(cuid())
+  pharmacyId   String
+  pharmacy     Pharmacy       @relation(fields: [pharmacyId], references: [id])
+  patientId    String
+  patient      Patient        @relation(fields: [patientId], references: [id])
+  createdById  String
+  createdBy    User           @relation("OrderCreatedBy", fields: [createdById], references: [id])
+  orderNumber  String         @unique
+  qrPayload    String         @unique
+  instructions String?
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  status       DeliveryStatus @default(PENDING)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  delivery     Delivery?
+
+  @@index([pharmacyId])
+  @@index([status])
+}
+
+model Delivery {
+  id            String         @id @default(cuid())
+  orderId       String         @unique
+  order         Order          @relation(fields: [orderId], references: [id])
+  driverId      String?
+  driver        User?          @relation("DriverDeliveries", fields: [driverId], references: [id])
+  status        DeliveryStatus @default(PENDING)
+  assignedAt    DateTime?
+  startedAt     DateTime?
+  deliveredAt   DateTime?
+  failureReason String?
+  deliveryLat   Float?
+  deliveryLng   Float?
+  qrVerifiedAt  DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  events        DeliveryStatusEvent[]
+
+  @@index([driverId])
+  @@index([status])
+}
+
+model DeliveryStatusEvent {
+  id         String         @id @default(cuid())
+  deliveryId String
+  delivery   Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  status     DeliveryStatus
+  note       String?
+  createdAt  DateTime       @default(now())
+  createdById String?
+
+  @@index([deliveryId])
+}

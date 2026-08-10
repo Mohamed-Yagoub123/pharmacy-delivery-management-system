@@ -1,0 +1,23 @@
+{
+  "name": "pharmacy-delivery-management-system",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev -w @pdms/web",
+    "dev:driver": "npm run start --prefix apps/driver",
+    "build:web": "npm run build -w @pdms/web",
+    "db:generate": "npm run db:generate -w @pdms/web",
+    "db:migrate": "npm run db:migrate -w @pdms/web",
+    "db:seed": "npm run db:seed -w @pdms/web",
+    "db:studio": "npm run db:studio -w @pdms/web",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "install:driver": "npm install --prefix apps/driver"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
