@@ -1,61 +1,47 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { UserDeactivateButton } from "@/components/UserDeactivateButton";
-import { fullName } from "@/lib/format";
+import { roleLabel } from "@/lib/format";
+import { StaffTable } from "@/components/StaffTable";
 
 export default async function UsersPage() {
   const user = await getSessionUser();
   const users = await prisma.user.findMany({
-    where:
-      user?.role === "SUPER_ADMIN"
-        ? undefined
-        : { pharmacyId: user?.pharmacyId ?? undefined },
+    where: {
+      role: { not: "DRIVER" },
+      ...(user?.role === "SUPER_ADMIN"
+        ? {}
+        : { pharmacyId: user?.pharmacyId ?? undefined }),
+    },
     include: { pharmacy: true },
     orderBy: [{ role: "asc" }, { lastName: "asc" }],
   });
 
+  const rows = users.map((u) => ({
+    id: u.id,
+    firstName: u.firstName,
+    lastName: u.lastName,
+    email: u.email,
+    roleLabel: roleLabel(u.role),
+    pharmacyName: u.pharmacy?.name || "",
+    active: u.active,
+    isSuper: u.role === "SUPER_ADMIN",
+  }));
+
   return (
-    <div style={{ display: "grid", gap: "1rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Staff & drivers</h1>
-          <p style={{ color: "var(--muted)", marginTop: 6 }}>Manage pharmacy accounts</p>
+          <h1>Staff</h1>
+          <p>Pharmacy admins and staff accounts.</p>
         </div>
-        <Link className="btn btn-primary" href="/admin/users/new">Add user</Link>
+        <div className="page-actions">
+          <Link className="btn btn-primary" href="/admin/users/new">
+            Add staff
+          </Link>
+        </div>
       </div>
-      <div className="card">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>Pharmacy</th>
-              <th>Status</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>{fullName(u.firstName, u.lastName)}</td>
-                <td>{u.email}</td>
-                <td>{u.role}</td>
-                <td>{u.pharmacy?.name || "—"}</td>
-                <td>
-                  <span className={u.active ? "badge" : "badge danger"}>
-                    {u.active ? "Active" : "Inactive"}
-                  </span>
-                </td>
-                <td>
-                  <UserDeactivateButton userId={u.id} active={u.active} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <StaffTable rows={rows} />
     </div>
   );
 }

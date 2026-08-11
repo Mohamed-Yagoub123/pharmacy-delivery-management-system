@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PharmacyForm } from "@/components/PharmacyForm";
+import { BackLink } from "@/components/BackLink";
 
 export default async function EditPharmacyPage({
   params,
@@ -16,7 +17,10 @@ export default async function EditPharmacyPage({
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
-      <h1 style={{ margin: 0 }}>Edit pharmacy</h1>
+      <BackLink href="/admin/pharmacies" label="Back to pharmacies" />
+      <div>
+        <h1 style={{ margin: 0 }}>Edit pharmacy</h1>
+      </div>
       <PharmacyForm pharmacyId={pharmacy.id} initial={pharmacy} />
     </div>
   );

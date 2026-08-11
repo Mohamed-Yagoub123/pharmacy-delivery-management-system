@@ -41,11 +41,22 @@ export async function POST(req: NextRequest) {
     const parsed = userCreateSchema.safeParse(body);
     if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Invalid data");
 
+    // Only super admins manage driver accounts
+    if (parsed.data.role === "DRIVER") {
+      if (user.role !== "SUPER_ADMIN") {
+        return jsonError("Only a super admin can add drivers", 403);
+      }
+    }
+
     if (user.role === "PHARMACY_ADMIN") {
-      if (parsed.data.role === "SUPER_ADMIN") {
-        return jsonError("Cannot create super admin", 403);
+      if (parsed.data.role === "SUPER_ADMIN" || parsed.data.role === "DRIVER") {
+        return jsonError("Forbidden", 403);
       }
       parsed.data.pharmacyId = user.pharmacyId;
+    }
+
+    if (user.role === "PHARMACY_STAFF") {
+      return jsonError("Only an admin can create accounts", 403);
     }
 
     if (parsed.data.role !== "SUPER_ADMIN" && !parsed.data.pharmacyId) {

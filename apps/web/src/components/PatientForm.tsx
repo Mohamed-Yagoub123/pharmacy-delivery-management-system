@@ -2,6 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CanadaAddressFields } from "@/components/CanadaAddressFields";
+import { formatPhoneInput } from "@/lib/inputFormat";
+import { useToast } from "@/components/Toast";
 
 type PatientValues = {
   firstName: string;
@@ -19,28 +22,47 @@ type PatientValues = {
 export function PatientForm({
   initial,
   patientId,
+  listHref = "/pharmacy/patients",
 }: {
   initial?: PatientValues;
   patientId?: string;
+  listHref?: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [form, setForm] = useState<PatientValues>({
     firstName: initial?.firstName || "",
     lastName: initial?.lastName || "",
-    phone: initial?.phone || "",
+    phone: formatPhoneInput(initial?.phone || ""),
     email: initial?.email || "",
     addressLine1: initial?.addressLine1 || "",
     addressLine2: initial?.addressLine2 || "",
     city: initial?.city || "",
-    state: initial?.state || "",
+    state: initial?.state || "ON",
     postalCode: initial?.postalCode || "",
     notes: initial?.notes || "",
   });
 
-  function set<K extends keyof PatientValues>(key: K, value: PatientValues[K]) {
-    setForm((prev) => ({ ...prev, [key]: value }));
+  async function onRemove() {
+    if (!patientId) return;
+    if (!confirm("Remove this patient? This cannot be undone.")) return;
+    setRemoving(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/patients/${patientId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Remove failed");
+      toast("Patient removed");
+      router.push(listHref);
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Remove failed");
+    } finally {
+      setRemoving(false);
+    }
   }
 
   async function onSubmit(e: FormEvent) {
@@ -55,7 +77,8 @@ export function PatientForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Save failed");
-      router.push("/pharmacy/patients");
+      toast(patientId ? "Patient updated" : "Patient saved");
+      router.push(listHref);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Save failed");
@@ -65,25 +88,100 @@ export function PatientForm({
   }
 
   return (
-    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem", maxWidth: 720 }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
-        <div className="field"><label>First name</label><input value={form.firstName} onChange={(e) => set("firstName", e.target.value)} required /></div>
-        <div className="field"><label>Last name</label><input value={form.lastName} onChange={(e) => set("lastName", e.target.value)} required /></div>
+    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem" }}>
+      <div className="form-grid-2">
+        <div className="field">
+          <label>First name</label>
+          <input
+            value={form.firstName}
+            onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+            required
+          />
+        </div>
+        <div className="field">
+          <label>Last name</label>
+          <input
+            value={form.lastName}
+            onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+            required
+          />
+        </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
-        <div className="field"><label>Phone</label><input value={form.phone} onChange={(e) => set("phone", e.target.value)} required /></div>
-        <div className="field"><label>Email</label><input value={form.email || ""} onChange={(e) => set("email", e.target.value)} /></div>
+      <div className="form-grid-2">
+        <div className="field">
+          <label>Phone</label>
+          <input
+            value={form.phone}
+            onChange={(e) =>
+              setForm({ ...form, phone: formatPhoneInput(e.target.value) })
+            }
+            required
+            inputMode="tel"
+            maxLength={12}
+          />
+        </div>
+        <div className="field">
+          <label>Email</label>
+          <input
+            type="email"
+            value={form.email || ""}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+          />
+        </div>
       </div>
-      <div className="field"><label>Address line 1</label><input value={form.addressLine1} onChange={(e) => set("addressLine1", e.target.value)} required /></div>
-      <div className="field"><label>Address line 2</label><input value={form.addressLine2 || ""} onChange={(e) => set("addressLine2", e.target.value)} /></div>
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "0.85rem" }}>
-        <div className="field"><label>City</label><input value={form.city} onChange={(e) => set("city", e.target.value)} required /></div>
-        <div className="field"><label>State</label><input value={form.state} onChange={(e) => set("state", e.target.value)} required /></div>
-        <div className="field"><label>Postal code</label><input value={form.postalCode} onChange={(e) => set("postalCode", e.target.value)} required /></div>
+
+      <CanadaAddressFields
+        value={{
+          addressLine1: form.addressLine1,
+          addressLine2: form.addressLine2 || "",
+          city: form.city,
+          state: form.state,
+          postalCode: form.postalCode,
+        }}
+        onChange={(address) =>
+          setForm({
+            ...form,
+            addressLine1: address.addressLine1,
+            addressLine2: address.addressLine2 || "",
+            city: address.city,
+            state: address.state,
+            postalCode: address.postalCode,
+          })
+        }
+      />
+
+      <div className="field">
+        <label>Delivery instructions</label>
+        <textarea
+          rows={3}
+          value={form.notes || ""}
+          onChange={(e) => setForm({ ...form, notes: e.target.value })}
+        />
       </div>
-      <div className="field"><label>Notes / delivery instructions</label><textarea rows={3} value={form.notes || ""} onChange={(e) => set("notes", e.target.value)} /></div>
       {error ? <div style={{ color: "var(--danger)" }}>{error}</div> : null}
-      <button className="btn btn-primary" disabled={loading}>{loading ? "Saving…" : "Save patient"}</button>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        <button className="btn btn-primary" disabled={loading || removing} type="submit">
+          {loading ? "Saving…" : patientId ? "Save changes" : "Save patient"}
+        </button>
+        <button
+          className="btn btn-secondary"
+          type="button"
+          disabled={loading || removing}
+          onClick={() => router.push(listHref)}
+        >
+          Cancel
+        </button>
+        {patientId ? (
+          <button
+            className="btn btn-danger"
+            type="button"
+            disabled={loading || removing}
+            onClick={onRemove}
+          >
+            {removing ? "Removing…" : "Remove patient"}
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 }

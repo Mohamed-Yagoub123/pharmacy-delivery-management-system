@@ -2,6 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CanadaAddressFields } from "@/components/CanadaAddressFields";
+import { formatPhoneInput } from "@/lib/inputFormat";
 
 type Values = {
   name: string;
@@ -24,16 +26,35 @@ export function PharmacyForm({
   const router = useRouter();
   const [form, setForm] = useState<Values>({
     name: initial?.name || "",
-    phone: initial?.phone || "",
+    phone: formatPhoneInput(initial?.phone || ""),
     addressLine1: initial?.addressLine1 || "",
     addressLine2: initial?.addressLine2 || "",
     city: initial?.city || "",
-    state: initial?.state || "",
+    state: initial?.state || "ON",
     postalCode: initial?.postalCode || "",
     active: initial?.active ?? true,
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [removing, setRemoving] = useState(false);
+
+  async function onRemove() {
+    if (!pharmacyId) return;
+    if (!confirm("Remove this pharmacy? This cannot be undone.")) return;
+    setRemoving(true);
+    setError("");
+    try {
+      const res = await fetch(`/api/pharmacies/${pharmacyId}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Remove failed");
+      router.push("/admin/pharmacies");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Remove failed");
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -60,16 +81,48 @@ export function PharmacyForm({
   }
 
   return (
-    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem", maxWidth: 720 }}>
-      <div className="field"><label>Name</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
-      <div className="field"><label>Phone</label><input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></div>
-      <div className="field"><label>Address line 1</label><input value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} required /></div>
-      <div className="field"><label>Address line 2</label><input value={form.addressLine2 || ""} onChange={(e) => setForm({ ...form, addressLine2: e.target.value })} /></div>
-      <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr 1fr", gap: "0.85rem" }}>
-        <div className="field"><label>City</label><input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required /></div>
-        <div className="field"><label>State</label><input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} required /></div>
-        <div className="field"><label>Postal code</label><input value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} required /></div>
+    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem" }}>
+      <div className="field">
+        <label>Name</label>
+        <input
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          required
+        />
       </div>
+      <div className="field">
+        <label>Phone</label>
+        <input
+          value={form.phone}
+          onChange={(e) =>
+            setForm({ ...form, phone: formatPhoneInput(e.target.value) })
+          }
+          required
+          inputMode="tel"
+          maxLength={12}
+        />
+      </div>
+
+      <CanadaAddressFields
+        value={{
+          addressLine1: form.addressLine1,
+          addressLine2: form.addressLine2 || "",
+          city: form.city,
+          state: form.state,
+          postalCode: form.postalCode,
+        }}
+        onChange={(address) =>
+          setForm({
+            ...form,
+            addressLine1: address.addressLine1,
+            addressLine2: address.addressLine2 || "",
+            city: address.city,
+            state: address.state,
+            postalCode: address.postalCode,
+          })
+        }
+      />
+
       {pharmacyId ? (
         <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <input
@@ -81,7 +134,29 @@ export function PharmacyForm({
         </label>
       ) : null}
       {error ? <div style={{ color: "var(--danger)" }}>{error}</div> : null}
-      <button className="btn btn-primary" disabled={loading}>{loading ? "Saving…" : "Save pharmacy"}</button>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        <button className="btn btn-primary" disabled={loading || removing} type="submit">
+          {loading ? "Saving…" : pharmacyId ? "Save changes" : "Save pharmacy"}
+        </button>
+        <button
+          className="btn btn-secondary"
+          type="button"
+          disabled={loading || removing}
+          onClick={() => router.push("/admin/pharmacies")}
+        >
+          Cancel
+        </button>
+        {pharmacyId ? (
+          <button
+            className="btn btn-danger"
+            type="button"
+            disabled={loading || removing}
+            onClick={onRemove}
+          >
+            {removing ? "Removing…" : "Remove pharmacy"}
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 }

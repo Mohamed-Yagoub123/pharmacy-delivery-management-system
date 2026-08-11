@@ -46,9 +46,10 @@ export async function middleware(req: NextRequest) {
   }
 
   if (pathname.startsWith("/pharmacy") && session) {
-    if (
-      !["SUPER_ADMIN", "PHARMACY_ADMIN", "PHARMACY_STAFF"].includes(session.role)
-    ) {
+    if (session.role === "PHARMACY_ADMIN") {
+      return NextResponse.redirect(new URL("/admin", req.url));
+    }
+    if (!["SUPER_ADMIN", "PHARMACY_STAFF"].includes(session.role)) {
       return NextResponse.redirect(new URL("/login", req.url));
     }
   }

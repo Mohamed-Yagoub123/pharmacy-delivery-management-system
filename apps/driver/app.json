@@ -22,6 +22,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#0f2b22"
       },
+      "usesCleartextTraffic": true,
       "permissions": [
         "CAMERA",
         "ACCESS_COARSE_LOCATION",
@@ -42,7 +43,9 @@
         {
           "locationWhenInUsePermission": "Allow PDMS Driver to record delivery location."
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-font"
     ]
   }
 }

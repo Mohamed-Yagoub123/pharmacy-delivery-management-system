@@ -7,6 +7,8 @@ Multi-pharmacy delivery management:
 - **Shared** (`packages/shared`) — Zod schemas and status enums
 - **PostgreSQL** via Docker Compose + Prisma
 
+Product plan (single doc, including support chat): see [PLAN.md](./PLAN.md).
+
 ## Quick start
 
 ### 1. Install
@@ -76,15 +78,21 @@ There are two seed pharmacies: **Greenleaf Pharmacy** and **Riverside Care Pharm
 5. Driver scans QR / enters order code and confirms delivery (time + GPS)
 6. Pharmacy/admin track status timeline on the web app
 
+## Admin features
+
+- **Add drivers**: Admin only (`SUPER_ADMIN` / `PHARMACY_ADMIN`) via **Admin → Add drivers**. Pharmacy staff cannot create driver accounts.
+- **Live map**: **Admin → Live map** shows driver GPS pins (updates every 5s). Drivers must be signed into the Expo app with location permission.
+
 ## Smoke checklist
 
 - [ ] Login as `staff@greenleaf.demo`
 - [ ] Add patient and create order
 - [ ] Assign `driver1@greenleaf.demo`
-- [ ] Login in Expo as driver, start delivery, navigate, complete with QR `PDMS:ORD-...`
+- [ ] Login in Expo as driver, allow location, start delivery, navigate, complete with QR `PDMS:ORD-...`
 - [ ] Confirm status timeline updates on order detail
-- [ ] Login as `admin@pdms.demo`, manage pharmacies/users, reassign delivery
+- [ ] Login as `admin@pdms.demo`, open **Live map**, confirm driver pin
+- [ ] Confirm only admin can use **Add drivers**
 
-## MVP out of scope
+## Out of scope (later)
 
-Live driver GPS map, analytics reports, push notifications, payments.
+Analytics reports, push notifications, payments.

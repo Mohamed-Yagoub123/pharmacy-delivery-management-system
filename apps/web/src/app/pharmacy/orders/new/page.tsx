@@ -1,6 +1,7 @@
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { OrderCreateForm } from "@/components/OrderCreateForm";
+import { BackLink } from "@/components/BackLink";
 
 export default async function NewOrderPage() {
   const user = await getSessionUser();
@@ -11,12 +12,8 @@ export default async function NewOrderPage() {
 
   return (
     <div style={{ display: "grid", gap: "1rem" }}>
-      <div>
-        <h1 style={{ margin: 0 }}>Create order</h1>
-        <p style={{ color: "var(--muted)", marginTop: 6 }}>
-          Creates a delivery request and QR payload for the driver scan
-        </p>
-      </div>
+      <BackLink href="/pharmacy/orders" label="Back to orders" />
+      <h1 style={{ margin: 0 }}>Create order</h1>
       <OrderCreateForm patients={patients} />
     </div>
   );

@@ -15,7 +15,13 @@ type Patient = {
   notes?: string | null;
 };
 
-export function OrderCreateForm({ patients }: { patients: Patient[] }) {
+export function OrderCreateForm({
+  patients,
+  detailHrefBase = "/pharmacy/orders",
+}: {
+  patients: Patient[];
+  detailHrefBase?: string;
+}) {
   const router = useRouter();
   const [patientId, setPatientId] = useState(patients[0]?.id || "");
   const [instructions, setInstructions] = useState("");
@@ -42,7 +48,7 @@ export function OrderCreateForm({ patients }: { patients: Patient[] }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Create failed");
-      router.push(`/pharmacy/orders/${data.order.id}`);
+      router.push(`${detailHrefBase}/${data.order.id}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed");
@@ -52,11 +58,11 @@ export function OrderCreateForm({ patients }: { patients: Patient[] }) {
   }
 
   if (!patients.length) {
-    return <div className="card">Add a patient before creating an order.</div>;
+    return <div className="card">No patients available.</div>;
   }
 
   return (
-    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem", maxWidth: 720 }}>
+    <form className="card" onSubmit={onSubmit} style={{ display: "grid", gap: "0.85rem" }}>
       <div className="field">
         <label>Patient</label>
         <select value={patientId} onChange={(e) => setPatientId(e.target.value)} required>
@@ -77,15 +83,15 @@ export function OrderCreateForm({ patients }: { patients: Patient[] }) {
       <div className="field">
         <label>Delivery instructions</label>
         <textarea
-          rows={4}
+          rows={3}
           value={instructions}
           onChange={(e) => setInstructions(e.target.value)}
-          placeholder={selected?.notes || "Gate code, leave with caregiver, etc."}
+          placeholder={selected?.notes || ""}
         />
       </div>
       {error ? <div style={{ color: "var(--danger)" }}>{error}</div> : null}
       <button className="btn btn-primary" disabled={loading}>
-        {loading ? "Creating…" : "Create delivery order"}
+        {loading ? "Creating…" : "Create order"}
       </button>
     </form>
   );

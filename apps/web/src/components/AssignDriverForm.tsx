@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/Toast";
 
 type Driver = {
   id: string;
@@ -18,6 +19,7 @@ export function AssignDriverForm({
   pharmacyId: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [driverId, setDriverId] = useState("");
   const [error, setError] = useState("");
@@ -46,6 +48,7 @@ export function AssignDriverForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Assign failed");
+      toast("Driver assigned");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Assign failed");
@@ -55,10 +58,11 @@ export function AssignDriverForm({
   }
 
   return (
-    <form onSubmit={onSubmit} style={{ display: "grid", gap: "0.75rem" }}>
+    <form className="order-assign" onSubmit={onSubmit}>
       <div className="field">
-        <label>Assign / reassign driver</label>
+        <label>Assign driver</label>
         <select value={driverId} onChange={(e) => setDriverId(e.target.value)} required>
+          {drivers.length === 0 ? <option value="">No drivers</option> : null}
           {drivers.map((d) => (
             <option key={d.id} value={d.id}>
               {d.firstName} {d.lastName} {d.available ? "" : "(busy)"}
@@ -66,10 +70,14 @@ export function AssignDriverForm({
           ))}
         </select>
       </div>
-      {error ? <div style={{ color: "var(--danger)" }}>{error}</div> : null}
       <button className="btn btn-primary" disabled={loading || !driverId}>
-        {loading ? "Assigning…" : "Assign driver"}
+        {loading ? "Assigning…" : "Assign"}
       </button>
+      {error ? (
+        <div style={{ color: "var(--danger)", width: "100%", fontSize: "0.9rem" }}>
+          {error}
+        </div>
+      ) : null}
     </form>
   );
 }

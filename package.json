@@ -15,7 +15,10 @@
     "db:studio": "npm run db:studio -w @pdms/web",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
-    "install:driver": "npm install --prefix apps/driver"
+    "install:driver": "npm install --prefix apps/driver",
+    "lint": "npm run lint -w @pdms/web",
+    "typecheck": "npm run typecheck -w @pdms/web",
+    "test": "npm run test -w @pdms/web"
   },
   "engines": {
     "node": ">=20"

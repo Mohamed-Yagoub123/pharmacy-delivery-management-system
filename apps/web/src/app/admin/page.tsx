@@ -1,14 +1,24 @@
+import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+function Stat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="stat-card">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+    </div>
+  );
+}
+
 export default async function AdminHomePage() {
   const user = await getSessionUser();
-  const pharmacyFilter =
-    user?.role === "SUPER_ADMIN" ? undefined : user?.pharmacyId ?? undefined;
+  const isSuper = user?.role === "SUPER_ADMIN";
+  const pharmacyFilter = isSuper ? undefined : user?.pharmacyId ?? undefined;
 
-  const [pharmacies, staff, drivers, activeDeliveries, pendingOrders] =
+  const [pharmacies, staff, drivers, patients, activeDeliveries, pendingOrders] =
     await Promise.all([
-      user?.role === "SUPER_ADMIN"
+      isSuper
         ? prisma.pharmacy.count()
         : prisma.pharmacy.count({ where: { id: pharmacyFilter } }),
       prisma.user.count({
@@ -20,6 +30,9 @@ export default async function AdminHomePage() {
       }),
       prisma.user.count({
         where: { pharmacyId: pharmacyFilter, role: "DRIVER", active: true },
+      }),
+      prisma.patient.count({
+        where: { pharmacyId: pharmacyFilter, active: true },
       }),
       prisma.delivery.count({
         where: {
@@ -33,22 +46,60 @@ export default async function AdminHomePage() {
     ]);
 
   return (
-    <div style={{ display: "grid", gap: "1.25rem" }}>
-      <div>
-        <h1 style={{ margin: 0 }}>Admin dashboard</h1>
-        <p style={{ color: "var(--muted)", marginTop: 6 }}>
-          Manage accounts, pharmacies, and delivery assignments
-        </p>
+    <div className="page">
+      <div className="page-header">
+        <div>
+          <h1>Dashboard</h1>
+          <p>
+            {isSuper
+              ? "Network overview across pharmacies, staff, and live deliveries."
+              : "Your pharmacy at a glance — patients, orders, and active routes."}
+          </p>
+        </div>
+        <div className="page-actions">
+          <Link className="btn btn-primary" href="/admin/live-map">
+            Live map
+          </Link>
+          {isSuper ? (
+            <Link className="btn btn-secondary" href="/admin/drivers/new">
+              Add driver
+            </Link>
+          ) : (
+            <Link className="btn btn-secondary" href="/admin/patients/new">
+              Add patient
+            </Link>
+          )}
+        </div>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "1rem" }}>
-        <div className="card"><div style={{ color: "var(--muted)" }}>Pharmacies</div><div style={{ fontSize: "2rem", fontWeight: 700 }}>{pharmacies}</div></div>
-        <div className="card"><div style={{ color: "var(--muted)" }}>Staff</div><div style={{ fontSize: "2rem", fontWeight: 700 }}>{staff}</div></div>
-        <div className="card"><div style={{ color: "var(--muted)" }}>Drivers</div><div style={{ fontSize: "2rem", fontWeight: 700 }}>{drivers}</div></div>
-        <div className="card"><div style={{ color: "var(--muted)" }}>Active deliveries</div><div style={{ fontSize: "2rem", fontWeight: 700 }}>{activeDeliveries}</div></div>
+
+      <div className="stat-grid">
+        {isSuper ? (
+          <Stat label="Pharmacies" value={pharmacies} />
+        ) : (
+          <Stat label="Patients" value={patients} />
+        )}
+        <Stat label="Staff" value={staff} />
+        {isSuper ? (
+          <Stat label="Drivers" value={drivers} />
+        ) : (
+          <Stat label="Pending orders" value={pendingOrders} />
+        )}
+        <Stat label="Active deliveries" value={activeDeliveries} />
       </div>
-      <div className="card">
-        Pending unassigned orders: <strong>{pendingOrders}</strong>
-      </div>
+
+      {isSuper ? (
+        <div className="card" style={{ display: "flex", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap", alignItems: "center" }}>
+          <div>
+            <div style={{ fontWeight: 700 }}>Pending orders</div>
+            <div style={{ color: "var(--muted)", marginTop: 4 }}>
+              Across all pharmacies waiting for assignment
+            </div>
+          </div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "1.8rem", fontWeight: 650 }}>
+            {pendingOrders}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

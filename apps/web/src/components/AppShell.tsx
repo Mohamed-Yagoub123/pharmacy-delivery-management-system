@@ -2,8 +2,46 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ToastProvider } from "@/components/Toast";
 
-type NavItem = { href: string; label: string };
+type NavItem = { href: string; label: string; badge?: number };
+
+function NavSection({
+  label,
+  items,
+  pathname,
+}: {
+  label: string;
+  items: NavItem[];
+  pathname: string;
+}) {
+  if (!items.length) return null;
+  return (
+    <div className="shell-nav-section">
+      <div className="shell-nav-label">{label}</div>
+      <div className="shell-nav-list">
+        {items.map((item) => {
+          const exactOnly = item.href === "/admin" || item.href === "/pharmacy";
+          const active = exactOnly
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`shell-nav-link${active ? " active" : ""}`}
+            >
+              <span>{item.label}</span>
+              {item.badge && item.badge > 0 ? (
+                <span className="nav-badge">{item.badge > 9 ? "9+" : item.badge}</span>
+              ) : null}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export function AppShell({
   title,
@@ -25,52 +63,71 @@ export function AppShell({
     router.refresh();
   }
 
+  const overview = nav.filter(
+    (n) => n.href === "/admin" || n.href === "/pharmacy"
+  );
+  const manage = nav.filter((n) =>
+    [
+      "/admin/pharmacies",
+      "/admin/users",
+      "/admin/drivers",
+      "/admin/patients",
+      "/pharmacy/patients",
+    ].includes(n.href)
+  );
+  const operations = nav.filter((n) =>
+    [
+      "/admin/live-map",
+      "/admin/orders",
+      "/admin/deliveries",
+      "/admin/reports",
+      "/pharmacy/orders",
+      "/pharmacy/deliveries",
+    ].includes(n.href)
+  );
+  const support = nav.filter((n) =>
+    ["/admin/support", "/pharmacy/support"].includes(n.href)
+  );
+  const extra = nav.filter(
+    (n) =>
+      !overview.includes(n) &&
+      !manage.includes(n) &&
+      !operations.includes(n) &&
+      !support.includes(n)
+  );
+
   return (
-    <div style={{ minHeight: "100vh", display: "grid", gridTemplateColumns: "240px 1fr" }}>
-      <aside
-        style={{
-          background: "#0f2b22",
-          color: "#e8f3ee",
-          padding: "1.25rem 1rem",
-          display: "flex",
-          flexDirection: "column",
-          gap: "1.5rem",
-        }}
-      >
-        <div>
-          <div style={{ fontSize: "0.75rem", opacity: 0.7, letterSpacing: "0.08em" }}>
-            PDMS
+    <ToastProvider>
+      <div className="shell">
+        <aside className="shell-aside">
+          <div className="shell-brand">
+            <div className="shell-mark" aria-hidden>
+              Rx
+            </div>
+            <div>
+              <div className="shell-brand-kicker">PDMS</div>
+              <div className="shell-brand-title">{title}</div>
+            </div>
           </div>
-          <div style={{ fontSize: "1.15rem", fontWeight: 700, marginTop: 4 }}>{title}</div>
-        </div>
-        <nav style={{ display: "grid", gap: "0.35rem" }}>
-          {nav.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + "/");
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                style={{
-                  padding: "0.65rem 0.75rem",
-                  borderRadius: 10,
-                  background: active ? "rgba(255,255,255,0.12)" : "transparent",
-                  fontWeight: active ? 700 : 500,
-                }}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div style={{ marginTop: "auto" }}>
-          <div style={{ fontSize: "0.85rem", opacity: 0.8, marginBottom: 8 }}>{userLabel}</div>
-          <button className="btn btn-secondary" style={{ width: "100%" }} onClick={logout}>
-            Sign out
-          </button>
-        </div>
-      </aside>
-      <main style={{ padding: "1.5rem 1.75rem" }}>{children}</main>
-    </div>
+
+          <nav className="shell-nav">
+            <NavSection label="Overview" items={overview} pathname={pathname} />
+            <NavSection label="Manage" items={manage} pathname={pathname} />
+            <NavSection label="Operations" items={operations} pathname={pathname} />
+            <NavSection label="Support" items={support} pathname={pathname} />
+            <NavSection label="More" items={extra} pathname={pathname} />
+          </nav>
+
+          <div className="shell-footer">
+            <div className="shell-user">{userLabel}</div>
+            <button className="btn btn-secondary shell-logout" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+        </aside>
+        <main className="shell-main">{children}</main>
+      </div>
+    </ToastProvider>
   );
 }
 

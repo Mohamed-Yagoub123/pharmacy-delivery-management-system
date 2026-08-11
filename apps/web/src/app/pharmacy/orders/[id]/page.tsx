@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { StatusBadge } from "@/components/AppShell";
 import { AssignDriverForm } from "@/components/AssignDriverForm";
+import { CancelOrderButton } from "@/components/CancelOrderButton";
 import { formatAddress, formatDate, fullName } from "@/lib/format";
 
 export default async function OrderDetailPage({
@@ -71,8 +72,17 @@ export default async function OrderDetailPage({
           ) : null}
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Driver assignment</h3>
-          <AssignDriverForm orderId={order.id} pharmacyId={order.pharmacyId} />
+          <h3 style={{ marginTop: 0 }}>Assign driver</h3>
+          {!["DELIVERED", "CANCELLED"].includes(order.status) ? (
+            <AssignDriverForm orderId={order.id} pharmacyId={order.pharmacyId} />
+          ) : (
+            <div style={{ color: "var(--muted)" }}>Assignment closed for this order.</div>
+          )}
+          {!["DELIVERED", "CANCELLED", "OUT_FOR_DELIVERY"].includes(order.status) ? (
+            <div style={{ marginTop: "0.85rem" }}>
+              <CancelOrderButton orderId={order.id} />
+            </div>
+          ) : null}
         </div>
       </div>
       <div className="card">

@@ -172,14 +172,14 @@ export default function DeliveryDetailScreen() {
       <MapView
         style={styles.map}
         initialRegion={{
-          latitude: 30.2672,
-          longitude: -97.7431,
+          latitude: 45.4215,
+          longitude: -75.6972,
           latitudeDelta: 0.08,
           longitudeDelta: 0.08,
         }}
       >
         <Marker
-          coordinate={{ latitude: 30.2672, longitude: -97.7431 }}
+          coordinate={{ latitude: 45.4215, longitude: -75.6972 }}
           title="Delivery area"
           description={o.addressLine1}
         />

@@ -6,8 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [email, setEmail] = useState("staff@greenleaf.demo");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -30,7 +30,7 @@ function LoginForm() {
       } else if (data.user.role === "SUPER_ADMIN" || data.user.role === "PHARMACY_ADMIN") {
         router.push("/admin");
       } else if (data.user.role === "DRIVER") {
-        setError("Drivers should use the Expo mobile app. Token issued for API testing.");
+        setError("Drivers should use the mobile app.");
       } else {
         router.push("/pharmacy");
       }
@@ -43,17 +43,15 @@ function LoginForm() {
   }
 
   return (
-    <form className="card" onSubmit={onSubmit} style={{ width: "100%", maxWidth: 420 }}>
-      <div style={{ marginBottom: "1.25rem" }}>
-        <div style={{ fontSize: "0.8rem", color: "var(--muted)", letterSpacing: "0.08em" }}>
-          PHARMACY DELIVERY
-        </div>
-        <h1 style={{ margin: "0.35rem 0 0", fontSize: "1.75rem" }}>Sign in</h1>
-        <p style={{ margin: "0.5rem 0 0", color: "var(--muted)" }}>
-          Admin and pharmacy staff use this web app. Drivers use the Expo app.
+    <form className="card login-card" onSubmit={onSubmit}>
+      <div style={{ marginBottom: "1.35rem" }}>
+        <div className="login-kicker">Pharmacy delivery</div>
+        <h1>Sign in</h1>
+        <p style={{ margin: "0.55rem 0 0", color: "var(--muted)", lineHeight: 1.45 }}>
+          Manage patients, orders, and deliveries for your pharmacy.
         </p>
       </div>
-      <div style={{ display: "grid", gap: "0.85rem" }}>
+      <div style={{ display: "grid", gap: "0.9rem" }}>
         <div className="field">
           <label htmlFor="email">Email</label>
           <input
@@ -62,6 +60,7 @@ function LoginForm() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
+            autoComplete="username"
           />
         </div>
         <div className="field">
@@ -72,15 +71,15 @@ function LoginForm() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            autoComplete="current-password"
           />
         </div>
-        {error ? <div style={{ color: "var(--danger)", fontSize: "0.9rem" }}>{error}</div> : null}
-        <button className="btn btn-primary" disabled={loading}>
+        {error ? (
+          <div style={{ color: "var(--danger)", fontSize: "0.9rem" }}>{error}</div>
+        ) : null}
+        <button className="btn btn-primary" disabled={loading} style={{ marginTop: 4 }}>
           {loading ? "Signing in…" : "Sign in"}
         </button>
-      </div>
-      <div style={{ marginTop: "1rem", fontSize: "0.85rem", color: "var(--muted)" }}>
-        Demo: admin@pdms.demo / staff@greenleaf.demo / password123
       </div>
     </form>
   );
@@ -88,17 +87,19 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "grid",
-        placeItems: "center",
-        padding: "1.5rem",
-      }}
-    >
-      <Suspense fallback={<div className="card">Loading…</div>}>
-        <LoginForm />
-      </Suspense>
+    <div className="login-shell">
+      <section className="login-hero">
+        <div className="login-brand">PDMS</div>
+        <p className="login-tagline">
+          Calm, clear delivery operations for modern pharmacies patients, routes, and
+          drivers in one place.
+        </p>
+      </section>
+      <section className="login-panel">
+        <Suspense fallback={<div className="card login-card">Loading…</div>}>
+          <LoginForm />
+        </Suspense>
+      </section>
     </div>
   );
 }

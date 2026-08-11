@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { StatusBadge } from "@/components/AppShell";
-import { AssignDriverForm } from "@/components/AssignDriverForm";
-import { formatDate, fullName } from "@/lib/format";
+import { AdminOrdersList } from "@/components/AdminOrdersList";
+import { formatDate, fullName, initials } from "@/lib/format";
 
 export default async function AdminOrdersPage() {
   const user = await getSessionUser();
@@ -20,39 +19,45 @@ export default async function AdminOrdersPage() {
     orderBy: { createdAt: "desc" },
   });
 
+  const rows = orders.map((order) => ({
+    id: order.id,
+    orderNumber: order.orderNumber,
+    status: order.status,
+    pharmacyId: order.pharmacyId,
+    pharmacyName: order.pharmacy.name,
+    patientName: fullName(order.patient.firstName, order.patient.lastName),
+    patientInitials: initials(order.patient.firstName, order.patient.lastName),
+    driverName: order.delivery?.driver
+      ? fullName(order.delivery.driver.firstName, order.delivery.driver.lastName)
+      : "Unassigned",
+    createdAt: formatDate(order.createdAt),
+    canAssign: !["DELIVERED", "CANCELLED"].includes(order.status),
+  }));
+
   return (
-    <div style={{ display: "grid", gap: "1rem" }}>
-      <div>
-        <h1 style={{ margin: 0 }}>All orders</h1>
-        <p style={{ color: "var(--muted)", marginTop: 6 }}>Assign or reassign deliveries</p>
+    <div className="page">
+      <div className="page-header">
+        <div>
+          <h1>Orders</h1>
+          <p>Track assignments and delivery progress.</p>
+        </div>
+        <div className="page-actions">
+          {user?.role === "PHARMACY_ADMIN" ? (
+            <Link className="btn btn-primary" href="/admin/orders/new">
+              Create order
+            </Link>
+          ) : null}
+        </div>
       </div>
-      <div style={{ display: "grid", gap: "1rem" }}>
-        {orders.map((order) => (
-          <div key={order.id} className="card" style={{ display: "grid", gap: "0.75rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: "1rem" }}>
-              <div>
-                <div style={{ fontWeight: 700 }}>
-                  <Link href={`/pharmacy/orders/${order.id}`}>{order.orderNumber}</Link>
-                </div>
-                <div style={{ color: "var(--muted)" }}>
-                  {order.pharmacy.name} · {fullName(order.patient.firstName, order.patient.lastName)}
-                </div>
-              </div>
-              <StatusBadge status={order.status} />
-            </div>
-            <div>
-              Driver:{" "}
-              {order.delivery?.driver
-                ? fullName(order.delivery.driver.firstName, order.delivery.driver.lastName)
-                : "Unassigned"}{" "}
-              · Created {formatDate(order.createdAt)}
-            </div>
-            {!["DELIVERED", "CANCELLED"].includes(order.status) ? (
-              <AssignDriverForm orderId={order.id} pharmacyId={order.pharmacyId} />
-            ) : null}
-          </div>
-        ))}
-      </div>
+
+      {orders.length === 0 ? (
+        <div className="card empty-state">
+          <strong>No orders yet</strong>
+          Create an order to start a delivery.
+        </div>
+      ) : (
+        <AdminOrdersList rows={rows} />
+      )}
     </div>
   );
 }

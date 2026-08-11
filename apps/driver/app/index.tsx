@@ -2,7 +2,6 @@ import { useCallback, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
@@ -11,10 +10,14 @@ import {
 } from "react-native";
 import { Link, useFocusEffect, useRouter } from "expo-router";
 import { api, clearToken, setToken } from "@/lib/api";
+import { startLocationSharing, stopLocationSharing } from "@/lib/location";
 
 type Delivery = {
   id: string;
   status: string;
+  estimatedMinutes?: number | null;
+  estimatedArrivalAt?: string | null;
+  assignedAt?: string | null;
   order: {
     id: string;
     orderNumber: string;
@@ -30,8 +33,8 @@ type Delivery = {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const [email, setEmail] = useState("driver1@greenleaf.demo");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [authed, setAuthed] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -44,9 +47,19 @@ export default function HomeScreen() {
       const data = await api<{ deliveries: Delivery[] }>("/api/deliveries/mine");
       setDeliveries(data.deliveries);
       setAuthed(true);
+      try {
+        await startLocationSharing();
+      } catch (locErr) {
+        setError(
+          locErr instanceof Error
+            ? locErr.message
+            : "Location sharing unavailable"
+        );
+      }
     } catch (err) {
       setAuthed(false);
       setDeliveries([]);
+      stopLocationSharing();
       if (!(err instanceof Error && err.message.includes("Unauthorized"))) {
         setError(err instanceof Error ? err.message : "Failed to load");
       }
@@ -85,6 +98,7 @@ export default function HomeScreen() {
   }
 
   async function logout() {
+    stopLocationSharing();
     await clearToken();
     setAuthed(false);
     setDeliveries([]);
@@ -93,8 +107,7 @@ export default function HomeScreen() {
   if (!authed) {
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Driver sign in</Text>
-        <Text style={styles.muted}>Use your pharmacy driver account</Text>
+        <Text style={styles.title}>Sign in</Text>
         <TextInput
           style={styles.input}
           autoCapitalize="none"
@@ -121,9 +134,17 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <View style={styles.row}>
         <Text style={styles.title}>My deliveries</Text>
-        <Pressable onPress={logout}>
-          <Text style={styles.link}>Sign out</Text>
-        </Pressable>
+        <View style={styles.rowActions}>
+          <Pressable onPress={() => router.push("/chat")}>
+            <Text style={styles.link}>Support</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push("/profile")}>
+            <Text style={styles.link}>Profile</Text>
+          </Pressable>
+          <Pressable onPress={logout}>
+            <Text style={styles.link}>Sign out</Text>
+          </Pressable>
+        </View>
       </View>
       {loading ? <ActivityIndicator color="#0f6b4c" /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -131,7 +152,7 @@ export default function HomeScreen() {
         data={deliveries}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
-          <Text style={styles.muted}>No assigned deliveries right now.</Text>
+          <Text style={styles.muted}>No assigned deliveries.</Text>
         }
         renderItem={({ item }) => (
           <Pressable
@@ -145,43 +166,46 @@ export default function HomeScreen() {
             <Text style={styles.muted}>
               {item.order.addressLine1}, {item.order.city}
             </Text>
+            <Text style={styles.muted}>Pharmacy: {item.order.pharmacy.name}</Text>
+            {item.estimatedMinutes != null ? (
+              <Text style={styles.eta}>
+                ETA ~{item.estimatedMinutes} min
+                {item.estimatedArrivalAt
+                  ? ` · ${new Date(item.estimatedArrivalAt).toLocaleTimeString([], {
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}`
+                  : ""}
+              </Text>
+            ) : null}
             <Text style={styles.badge}>{item.status.replaceAll("_", " ")}</Text>
           </Pressable>
         )}
       />
       <Link href="/scan" asChild>
         <Pressable style={[styles.button, { marginTop: 8 }]}>
-          <Text style={styles.buttonText}>Open scanner</Text>
+          <Text style={styles.buttonText}>Scan</Text>
         </Pressable>
       </Link>
-      <Pressable
-        onPress={() =>
-          Linking.openURL(
-            "https://www.google.com/maps/search/?api=1&query=Austin+TX"
-          )
-        }
-      >
-        <Text style={[styles.link, { marginTop: 12 }]}>Maps help</Text>
-      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, gap: 10 },
-  title: { fontSize: 24, fontWeight: "700", color: "#14201a" },
-  muted: { color: "#5c6b63" },
+  title: { fontSize: 28, fontWeight: "700", color: "#12241c", letterSpacing: -0.3 },
+  muted: { color: "#5a6d63" },
   input: {
     borderWidth: 1,
-    borderColor: "#d7e0db",
-    borderRadius: 10,
+    borderColor: "#d3dfd8",
+    borderRadius: 12,
     padding: 12,
     backgroundColor: "white",
   },
   button: {
     backgroundColor: "#0f6b4c",
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
   },
   buttonText: { color: "white", fontWeight: "700" },
@@ -191,22 +215,29 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
+  rowActions: { flexDirection: "row", gap: 14, alignItems: "center" },
   link: { color: "#0f6b4c", fontWeight: "700" },
   card: {
     backgroundColor: "white",
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#d7e0db",
+    borderColor: "#d3dfd8",
     marginBottom: 10,
     gap: 4,
+    shadowColor: "#12241c",
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
-  cardTitle: { fontWeight: "700", fontSize: 16 },
+  cardTitle: { fontWeight: "700", fontSize: 16, color: "#0a4d37" },
+  eta: { color: "#0a4d37", fontWeight: "700", marginTop: 2 },
   badge: {
     marginTop: 6,
     alignSelf: "flex-start",
-    backgroundColor: "#fff1e0",
-    color: "#b54708",
+    backgroundColor: "#e8f3ee",
+    color: "#0a4d37",
     overflow: "hidden",
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -214,4 +245,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
   },
+  buttonSecondary: {
+    backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#d3dfd8",
+    padding: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  buttonSecondaryText: { color: "#14201a", fontWeight: "700" },
 });

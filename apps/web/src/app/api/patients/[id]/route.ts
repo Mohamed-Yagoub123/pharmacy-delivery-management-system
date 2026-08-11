@@ -31,9 +31,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       pharmacyScope(user, existing.pharmacyId);
 
       const body = await req.json();
-      const parsed = patientSchema.partial().extend({ active: patientSchema.shape.firstName.optional() }).safeParse({
-        ...body,
-      });
+      const parsed = patientSchema.partial().safeParse(body);
       if (!parsed.success) return jsonError("Invalid data");
 
       const patient = await prisma.patient.update({
@@ -44,7 +42,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
           phone: body.phone ?? undefined,
           email: body.email === "" ? null : body.email ?? undefined,
           addressLine1: body.addressLine1 ?? undefined,
-          addressLine2: body.addressLine2 === "" ? null : body.addressLine2 ?? undefined,
+          addressLine2:
+            body.addressLine2 === "" ? null : body.addressLine2 ?? undefined,
           city: body.city ?? undefined,
           state: body.state ?? undefined,
           postalCode: body.postalCode ?? undefined,
@@ -53,6 +52,44 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
         },
       });
       return jsonOk({ patient });
+    }
+  );
+}
+
+export async function DELETE(req: NextRequest, ctx: Ctx) {
+  return withAuth(
+    req,
+    ["SUPER_ADMIN", "PHARMACY_ADMIN", "PHARMACY_STAFF"],
+    async (user) => {
+      const { id } = await ctx.params;
+      const existing = await prisma.patient.findUnique({ where: { id } });
+      if (!existing) return jsonError("Patient not found", 404);
+      pharmacyScope(user, existing.pharmacyId);
+
+      const activeOrders = await prisma.order.count({
+        where: {
+          patientId: id,
+          status: { in: ["PENDING", "ASSIGNED", "OUT_FOR_DELIVERY"] },
+        },
+      });
+      if (activeOrders > 0) {
+        return jsonError(
+          "Cannot remove: patient has active orders. Complete or cancel them first.",
+          409
+        );
+      }
+
+      const orderCount = await prisma.order.count({ where: { patientId: id } });
+      if (orderCount > 0) {
+        await prisma.patient.update({
+          where: { id },
+          data: { active: false },
+        });
+        return jsonOk({ ok: true, softDeleted: true });
+      }
+
+      await prisma.patient.delete({ where: { id } });
+      return jsonOk({ ok: true });
     }
   );
 }

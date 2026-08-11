@@ -41,20 +41,25 @@ model Pharmacy {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  firstName    String
-  lastName     String
-  phone        String?
-  role         UserRole
-  active       Boolean   @default(true)
-  pharmacyId   String?
-  pharmacy     Pharmacy? @relation(fields: [pharmacyId], references: [id])
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  createdOrders Order[]  @relation("OrderCreatedBy")
-  deliveries   Delivery[] @relation("DriverDeliveries")
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  firstName       String
+  lastName        String
+  phone           String?
+  role            UserRole
+  active          Boolean   @default(true)
+  pharmacyId      String?
+  pharmacy        Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  lastLat         Float?
+  lastLng         Float?
+  lastLocationAt  DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  createdOrders   Order[]   @relation("OrderCreatedBy")
+  deliveries      Delivery[] @relation("DriverDeliveries")
+  supportConversations SupportConversation[] @relation("SupportParticipant")
+  supportMessages      SupportMessage[]
 
   @@index([pharmacyId])
   @@index([role])
@@ -139,4 +144,38 @@ model DeliveryStatusEvent {
   createdById String?
 
   @@index([deliveryId])
+}
+
+enum SupportChannel {
+  DRIVER
+  PHARMACY
+}
+
+model SupportConversation {
+  id                    String         @id @default(cuid())
+  channel               SupportChannel
+  participantId         String
+  participant           User           @relation("SupportParticipant", fields: [participantId], references: [id])
+  participantLastReadAt DateTime?
+  adminLastReadAt       DateTime?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+  messages              SupportMessage[]
+
+  @@unique([channel, participantId])
+  @@index([participantId])
+  @@index([channel])
+}
+
+model SupportMessage {
+  id             String              @id @default(cuid())
+  conversationId String
+  conversation   SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId       String
+  sender         User                @relation(fields: [senderId], references: [id])
+  body           String
+  createdAt      DateTime            @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
 }

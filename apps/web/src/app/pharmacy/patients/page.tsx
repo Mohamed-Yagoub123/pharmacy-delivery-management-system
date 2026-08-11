@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { formatAddress, fullName } from "@/lib/format";
+import { formatAddress } from "@/lib/format";
+import { PatientsTable } from "@/components/PatientsTable";
 
 export default async function PatientsPage() {
   const user = await getSessionUser();
@@ -11,38 +12,35 @@ export default async function PatientsPage() {
   });
 
   return (
-    <div style={{ display: "grid", gap: "1rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+    <div className="page">
+      <div className="page-header">
         <div>
-          <h1 style={{ margin: 0 }}>Patients</h1>
-          <p style={{ color: "var(--muted)", marginTop: 6 }}>Manage delivery recipients</p>
+          <h1>Patients</h1>
+          <p>Delivery contacts for your pharmacy.</p>
         </div>
-        <Link className="btn btn-primary" href="/pharmacy/patients/new">Add patient</Link>
+        <div className="page-actions">
+          <Link className="btn btn-primary" href="/pharmacy/patients/new">
+            Add patient
+          </Link>
+        </div>
       </div>
-      <div className="card">
-        <table className="table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Phone</th>
-              <th>Address</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {patients.map((p) => (
-              <tr key={p.id}>
-                <td>{fullName(p.firstName, p.lastName)}</td>
-                <td>{p.phone}</td>
-                <td>{formatAddress(p)}</td>
-                <td>
-                  <Link href={`/pharmacy/patients/${p.id}`}>Edit</Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {patients.length === 0 ? (
+        <div className="card empty-state">
+          <strong>No patients yet</strong>
+          Add a patient to create delivery orders.
+        </div>
+      ) : (
+        <PatientsTable
+          rows={patients.map((p) => ({
+            id: p.id,
+            firstName: p.firstName,
+            lastName: p.lastName,
+            phone: p.phone,
+            address: formatAddress(p),
+            href: `/pharmacy/patients/${p.id}`,
+          }))}
+        />
+      )}
     </div>
   );
 }

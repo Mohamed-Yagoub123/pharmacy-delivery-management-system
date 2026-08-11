@@ -16,22 +16,22 @@ async function main() {
   const greenleaf = await prisma.pharmacy.create({
     data: {
       name: "Greenleaf Pharmacy",
-      addressLine1: "120 Main Street",
-      city: "Austin",
-      state: "TX",
-      postalCode: "78701",
-      phone: "512-555-0101",
+      addressLine1: "120 Bank Street",
+      city: "Ottawa",
+      state: "ON",
+      postalCode: "K1P 5N2",
+      phone: "613-555-0101",
     },
   });
 
   const riverside = await prisma.pharmacy.create({
     data: {
       name: "Riverside Care Pharmacy",
-      addressLine1: "88 River Road",
-      city: "Austin",
-      state: "TX",
-      postalCode: "78704",
-      phone: "512-555-0202",
+      addressLine1: "200 Rideau Street",
+      city: "Ottawa",
+      state: "ON",
+      postalCode: "K1N 5Y1",
+      phone: "613-555-0202",
     },
   });
 
@@ -53,7 +53,7 @@ async function main() {
       lastName: "Manager",
       role: "PHARMACY_ADMIN",
       pharmacyId: greenleaf.id,
-      phone: "512-555-0110",
+      phone: "613-555-0110",
     },
   });
 
@@ -65,7 +65,7 @@ async function main() {
       lastName: "Staff",
       role: "PHARMACY_STAFF",
       pharmacyId: greenleaf.id,
-      phone: "512-555-0111",
+      phone: "613-555-0111",
     },
   });
 
@@ -88,7 +88,10 @@ async function main() {
       lastName: "Driver",
       role: "DRIVER",
       pharmacyId: greenleaf.id,
-      phone: "512-555-0140",
+      phone: "613-555-0140",
+      lastLat: 45.4205,
+      lastLng: -75.6972,
+      lastLocationAt: new Date(),
     },
   });
 
@@ -100,7 +103,10 @@ async function main() {
       lastName: "Courier",
       role: "DRIVER",
       pharmacyId: greenleaf.id,
-      phone: "512-555-0141",
+      phone: "613-555-0141",
+      lastLat: 45.4110,
+      lastLng: -75.6985,
+      lastLocationAt: new Date(Date.now() - 10 * 60 * 1000),
     },
   });
 
@@ -112,6 +118,9 @@ async function main() {
       lastName: "Runner",
       role: "DRIVER",
       pharmacyId: riverside.id,
+      lastLat: 45.4295,
+      lastLng: -75.6900,
+      lastLocationAt: new Date(),
     },
   });
 
@@ -120,12 +129,12 @@ async function main() {
       pharmacyId: greenleaf.id,
       firstName: "Jordan",
       lastName: "Lee",
-      phone: "512-555-1000",
+      phone: "613-555-1000",
       email: "jordan.lee@example.com",
-      addressLine1: "450 Oak Avenue",
-      city: "Austin",
-      state: "TX",
-      postalCode: "78702",
+      addressLine1: "450 Somerset Street West",
+      city: "Ottawa",
+      state: "ON",
+      postalCode: "K1R 5J2",
       notes: "Ring doorbell twice. Leave with caregiver if patient is resting.",
     },
   });
@@ -135,11 +144,11 @@ async function main() {
       pharmacyId: riverside.id,
       firstName: "Casey",
       lastName: "Nguyen",
-      phone: "512-555-2000",
-      addressLine1: "12 Lakeside Ct",
-      city: "Austin",
-      state: "TX",
-      postalCode: "78704",
+      phone: "613-555-2000",
+      addressLine1: "12 Echo Drive",
+      city: "Ottawa",
+      state: "ON",
+      postalCode: "K1S 1W6",
       notes: "Call on arrival.",
     },
   });
