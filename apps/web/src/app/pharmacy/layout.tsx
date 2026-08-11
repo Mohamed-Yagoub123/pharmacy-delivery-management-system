@@ -31,6 +31,7 @@ export default async function PharmacyLayout({
         { href: "/pharmacy", label: "Overview" },
         { href: "/pharmacy/patients", label: "Patients" },
         { href: "/pharmacy/orders", label: "Orders" },
+        { href: "/pharmacy/dispatch", label: "Dispatch" },
         { href: "/pharmacy/deliveries", label: "Deliveries" },
         ...(isStaff
           ? [

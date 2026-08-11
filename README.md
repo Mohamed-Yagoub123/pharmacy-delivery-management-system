@@ -8,6 +8,7 @@ Multi-pharmacy delivery management:
 - **PostgreSQL** via Docker Compose + Prisma
 
 Product plan (single doc, including support chat): see [PLAN.md](./PLAN.md).
+Production deploy checklist: see [DEPLOY.md](./DEPLOY.md).
 
 ## Quick start
 

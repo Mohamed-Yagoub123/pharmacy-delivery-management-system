@@ -68,7 +68,7 @@ export function AdminOrdersList({ rows }: { rows: OrderRow[] }) {
                   </Link>
                   <div className="person-cell" style={{ marginTop: 8 }}>
                     <span className="avatar">{order.patientInitials}</span>
-                    <span>
+                    <span className="cell-clip" title={`${order.patientName} · ${order.pharmacyName}`}>
                       {order.patientName}
                       <span style={{ color: "var(--muted)" }}> · {order.pharmacyName}</span>
                     </span>

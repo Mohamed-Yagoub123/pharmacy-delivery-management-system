@@ -11,8 +11,12 @@ Single product plan (MVP + delivered follow-ups).
 - Support chat (Super Admin ↔ Drivers / Staff / Pharmacy Admin) with unread badges
 - UI refresh (shell, login, lists, orders)
 - Order cancel with reason, search/filter, reports, toasts
-- CI (lint, typecheck, unit tests)
+- Area dispatch (FSA batch assign)
+- Realtime SSE refresh for orders / support
+- Proof of delivery (photo, signature name, notes)
+- Printable packing slip with QR
+- CI scripts + unit tests; production deploy guide (`DEPLOY.md`)
 
 ## Out of scope (later)
 
-Realtime websockets, push notifications, production deploy hardening
+Push notifications, multi-instance realtime (Redis), object-storage proof photos at scale

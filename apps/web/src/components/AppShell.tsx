@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ToastProvider } from "@/components/Toast";
+import { RealtimeRefresh } from "@/components/RealtimeRefresh";
 
 type NavItem = { href: string; label: string; badge?: number };
 
@@ -79,9 +80,11 @@ export function AppShell({
     [
       "/admin/live-map",
       "/admin/orders",
+      "/admin/dispatch",
       "/admin/deliveries",
       "/admin/reports",
       "/pharmacy/orders",
+      "/pharmacy/dispatch",
       "/pharmacy/deliveries",
     ].includes(n.href)
   );
@@ -98,6 +101,7 @@ export function AppShell({
 
   return (
     <ToastProvider>
+      <RealtimeRefresh />
       <div className="shell">
         <aside className="shell-aside">
           <div className="shell-brand">

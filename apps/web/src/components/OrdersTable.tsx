@@ -71,11 +71,15 @@ export function OrdersTable({ rows }: { rows: Row[] }) {
                         {order.orderNumber}
                       </Link>
                     </td>
-                    <td style={{ fontWeight: 600 }}>{order.patientName}</td>
+                    <td className="cell-clip" style={{ fontWeight: 600 }} title={order.patientName}>
+                      {order.patientName}
+                    </td>
                     <td>
                       <StatusBadge status={order.status} />
                     </td>
-                    <td>{order.driverName}</td>
+                    <td className="cell-clip" title={order.driverName}>
+                      {order.driverName}
+                    </td>
                     <td style={{ color: "var(--muted)" }}>{order.createdAt}</td>
                   </tr>
                 ))}

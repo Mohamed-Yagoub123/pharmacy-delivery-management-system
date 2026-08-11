@@ -39,3 +39,36 @@ export async function isDriverAvailable(driverId: string, pharmacyId: string) {
 
   return { ok: true as const, driver };
 }
+
+export async function assignOrderToDriver(
+  tx: Prisma.TransactionClient,
+  opts: {
+    orderId: string;
+    deliveryId: string;
+    driverId: string;
+    actorId: string;
+    driverFirstName: string;
+    driverLastName: string;
+  }
+) {
+  await tx.delivery.update({
+    where: { id: opts.deliveryId },
+    data: {
+      driverId: opts.driverId,
+      status: "ASSIGNED",
+      assignedAt: new Date(),
+      failureReason: null,
+    },
+  });
+  await tx.order.update({
+    where: { id: opts.orderId },
+    data: { status: "ASSIGNED" },
+  });
+  await recordStatusEvent(
+    tx,
+    opts.deliveryId,
+    "ASSIGNED",
+    opts.actorId,
+    `Assigned to driver ${opts.driverFirstName} ${opts.driverLastName}`
+  );
+}

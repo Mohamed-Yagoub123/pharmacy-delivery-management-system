@@ -93,7 +93,12 @@ export default async function PharmacyHomePage() {
                         <span className="avatar">
                           {initials(order.patient.firstName, order.patient.lastName)}
                         </span>
-                        <span>{fullName(order.patient.firstName, order.patient.lastName)}</span>
+                        <span
+                          className="cell-clip"
+                          title={fullName(order.patient.firstName, order.patient.lastName)}
+                        >
+                          {fullName(order.patient.firstName, order.patient.lastName)}
+                        </span>
                       </div>
                     </td>
                     <td>

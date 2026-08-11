@@ -52,6 +52,11 @@ export const assignDriverSchema = z.object({
   driverId: z.string().min(1),
 });
 
+export const assignDriverBatchSchema = z.object({
+  driverId: z.string().min(1),
+  orderIds: z.array(z.string().min(1)).min(1),
+});
+
 export const pharmacySchema = z.object({
   name: z.string().min(1),
   addressLine1: z.string().min(1),
@@ -81,12 +86,17 @@ export const userCreateSchema = z.object({
 
 export const deliveryFailSchema = z.object({
   failureReason: z.string().min(3),
+  notes: z.string().max(1000).optional().or(z.literal("")),
+  failurePhotoBase64: z.string().max(4_000_000).optional().or(z.literal("")),
 });
 
 export const deliveryCompleteSchema = z.object({
   lat: z.number(),
   lng: z.number(),
   qrPayload: z.string().min(1),
+  notes: z.string().max(1000).optional().or(z.literal("")),
+  signatureName: z.string().max(120).optional().or(z.literal("")),
+  proofPhotoBase64: z.string().max(4_000_000).optional().or(z.literal("")),
 });
 
 export const STATUS_LABELS: Record<DeliveryStatus, string> = {

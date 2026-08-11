@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { jsonError, jsonOk, withAuth } from "@/lib/api";
 import { canAccessConversation, markConversationRead } from "@/lib/support";
+import { publishRealtime } from "@/lib/realtime";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -84,6 +85,11 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         });
         return created;
       });
+
+      publishRealtime(
+        "support",
+        conversation.participant.pharmacyId ?? user.pharmacyId
+      );
 
       return jsonOk(
         {

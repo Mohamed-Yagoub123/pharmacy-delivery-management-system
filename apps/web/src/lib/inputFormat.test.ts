@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatPhoneInput, formatPostalInput } from "./inputFormat";
-import { orderTone, roleLabel, initials } from "./format";
+import { orderTone, roleLabel, initials, postalFsa } from "./format";
 
 describe("input formatting", () => {
   it("formats phone as 999-999-9999", () => {
@@ -23,5 +23,11 @@ describe("display helpers", () => {
     expect(orderTone("CANCELLED")).toBe("is-danger");
     expect(orderTone("ASSIGNED")).toBe("is-warn");
     expect(orderTone("PENDING")).toBe("is-muted");
+  });
+
+  it("extracts postal FSA", () => {
+    expect(postalFsa("K1P 5N2")).toBe("K1P");
+    expect(postalFsa("k1r5j2")).toBe("K1R");
+    expect(postalFsa("")).toBe("Other");
   });
 });

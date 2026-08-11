@@ -42,6 +42,13 @@ export function formatDate(value?: string | Date | null) {
   return new Date(value).toLocaleString();
 }
 
+/** Canadian FSA (forward sortation area) — first 3 postal characters. */
+export function postalFsa(postalCode?: string | null) {
+  const normalized = (postalCode || "").replace(/\s/g, "").toUpperCase();
+  if (normalized.length < 3) return "Other";
+  return normalized.slice(0, 3);
+}
+
 export function orderTone(status: string) {
   if (status === "FAILED" || status === "CANCELLED") return "is-danger";
   if (status === "OUT_FOR_DELIVERY" || status === "ASSIGNED") return "is-warn";

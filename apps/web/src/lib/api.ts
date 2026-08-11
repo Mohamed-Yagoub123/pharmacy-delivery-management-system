@@ -29,8 +29,11 @@ export async function withAuth(
 }
 
 export function generateOrderNumber() {
-  const now = new Date();
-  const stamp = now.toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
-  const rand = Math.floor(Math.random() * 9000) + 1000;
-  return `ORD-${stamp}-${rand}`;
+  // Short readable codes, e.g. ORD-K7M2P (no 0/O/1/I)
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code = "";
+  for (let i = 0; i < 5; i++) {
+    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return `ORD-${code}`;
 }

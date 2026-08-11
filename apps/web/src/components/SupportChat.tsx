@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useRealtimeEvent } from "@/components/RealtimeRefresh";
 
 type Person = {
   id: string;
@@ -111,9 +112,18 @@ export function SupportAdminChat({
     const timer = setInterval(() => {
       if (activeIdRef.current) loadMessages(activeIdRef.current);
       loadDirectory();
-    }, 4000);
+    }, 20000);
     return () => clearInterval(timer);
   }, [activeId, loadMessages, loadDirectory]);
+
+  useRealtimeEvent(
+    ["support", "all"],
+    () => {
+      loadDirectory();
+      if (activeIdRef.current) loadMessages(activeIdRef.current);
+    },
+    true
+  );
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -355,9 +365,11 @@ export function SupportParticipantChat({ currentUserId }: { currentUserId: strin
 
   useEffect(() => {
     load();
-    const timer = setInterval(load, 4000);
+    const timer = setInterval(load, 20000);
     return () => clearInterval(timer);
   }, [load]);
+
+  useRealtimeEvent(["support", "all"], load, true);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });

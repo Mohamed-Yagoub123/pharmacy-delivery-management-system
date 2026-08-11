@@ -3,7 +3,8 @@ import { assignDriverSchema } from "@pdms/shared";
 import { prisma } from "@/lib/prisma";
 import { pharmacyScope } from "@/lib/auth";
 import { jsonError, jsonOk, withAuth } from "@/lib/api";
-import { isDriverAvailable, recordStatusEvent } from "@/lib/delivery";
+import { assignOrderToDriver, isDriverAvailable } from "@/lib/delivery";
+import { publishRealtime } from "@/lib/realtime";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -35,26 +36,14 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       if (!availability.ok) return jsonError(availability.reason);
 
       const updated = await prisma.$transaction(async (tx) => {
-        await tx.delivery.update({
-          where: { id: order.delivery!.id },
-          data: {
-            driverId: parsed.data.driverId,
-            status: "ASSIGNED",
-            assignedAt: new Date(),
-            failureReason: null,
-          },
+        await assignOrderToDriver(tx, {
+          orderId: order.id,
+          deliveryId: order.delivery!.id,
+          driverId: parsed.data.driverId,
+          actorId: user.id,
+          driverFirstName: availability.driver.firstName,
+          driverLastName: availability.driver.lastName,
         });
-        await tx.order.update({
-          where: { id: order.id },
-          data: { status: "ASSIGNED" },
-        });
-        await recordStatusEvent(
-          tx,
-          order.delivery!.id,
-          "ASSIGNED",
-          user.id,
-          `Assigned to driver ${availability.driver.firstName} ${availability.driver.lastName}`
-        );
         return tx.order.findUnique({
           where: { id: order.id },
           include: {
@@ -71,6 +60,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         });
       });
 
+      publishRealtime("orders", order.pharmacyId);
+      publishRealtime("deliveries", order.pharmacyId);
       return jsonOk({ order: updated });
     }
   );

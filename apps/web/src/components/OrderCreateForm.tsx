@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/Toast";
 
 type Patient = {
   id: string;
@@ -17,12 +18,13 @@ type Patient = {
 
 export function OrderCreateForm({
   patients,
-  detailHrefBase = "/pharmacy/orders",
+  listHref = "/pharmacy/orders",
 }: {
   patients: Patient[];
-  detailHrefBase?: string;
+  listHref?: string;
 }) {
   const router = useRouter();
+  const { toast } = useToast();
   const [patientId, setPatientId] = useState(patients[0]?.id || "");
   const [instructions, setInstructions] = useState("");
   const [error, setError] = useState("");
@@ -48,7 +50,8 @@ export function OrderCreateForm({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Create failed");
-      router.push(`${detailHrefBase}/${data.order.id}`);
+      toast("Order created");
+      router.push(listHref);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Create failed");
@@ -90,9 +93,19 @@ export function OrderCreateForm({
         />
       </div>
       {error ? <div style={{ color: "var(--danger)" }}>{error}</div> : null}
-      <button className="btn btn-primary" disabled={loading}>
-        {loading ? "Creating…" : "Create order"}
-      </button>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        <button className="btn btn-primary" disabled={loading} type="submit">
+          {loading ? "Creating…" : "Create order"}
+        </button>
+        <button
+          className="btn btn-secondary"
+          type="button"
+          disabled={loading}
+          onClick={() => router.push(listHref)}
+        >
+          Cancel
+        </button>
+      </div>
     </form>
   );
 }

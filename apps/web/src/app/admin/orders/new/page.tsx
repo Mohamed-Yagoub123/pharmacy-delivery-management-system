@@ -14,7 +14,7 @@ export default async function AdminNewOrderPage() {
     <div style={{ display: "grid", gap: "1rem" }}>
       <BackLink href="/admin/orders" label="Back to orders" />
       <h1 style={{ margin: 0 }}>Create order</h1>
-      <OrderCreateForm patients={patients} detailHrefBase="/admin/orders" />
+      <OrderCreateForm patients={patients} listHref="/admin/orders" />
     </div>
   );
 }

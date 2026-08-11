@@ -3,6 +3,8 @@ import { deliveryCompleteSchema } from "@pdms/shared";
 import { prisma } from "@/lib/prisma";
 import { jsonError, jsonOk, withAuth } from "@/lib/api";
 import { recordStatusEvent } from "@/lib/delivery";
+import { saveProofImage } from "@/lib/proof";
+import { publishRealtime } from "@/lib/realtime";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -30,6 +32,18 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       return jsonError("QR/barcode does not match this order", 400);
     }
 
+    let proofPhotoUrl: string | null = null;
+    if (parsed.data.proofPhotoBase64?.trim()) {
+      try {
+        proofPhotoUrl = await saveProofImage(id, "photo", parsed.data.proofPhotoBase64);
+      } catch (err) {
+        return jsonError(err instanceof Error ? err.message : "Invalid proof photo");
+      }
+    }
+
+    const signatureName = parsed.data.signatureName?.trim() || null;
+    const completionNotes = parsed.data.notes?.trim() || null;
+
     const updated = await prisma.$transaction(async (tx) => {
       const now = new Date();
       await tx.delivery.update({
@@ -40,19 +54,21 @@ export async function POST(req: NextRequest, ctx: Ctx) {
           deliveryLat: parsed.data.lat,
           deliveryLng: parsed.data.lng,
           qrVerifiedAt: now,
+          proofPhotoUrl,
+          signatureName,
+          completionNotes,
         },
       });
       await tx.order.update({
         where: { id: delivery.orderId },
         data: { status: "DELIVERED" },
       });
-      await recordStatusEvent(
-        tx,
-        id,
-        "DELIVERED",
-        user.id,
-        `Delivered at ${parsed.data.lat.toFixed(5)}, ${parsed.data.lng.toFixed(5)}`
-      );
+      const noteParts = [
+        `Delivered at ${parsed.data.lat.toFixed(5)}, ${parsed.data.lng.toFixed(5)}`,
+        signatureName ? `Signed by ${signatureName}` : null,
+        completionNotes,
+      ].filter(Boolean);
+      await recordStatusEvent(tx, id, "DELIVERED", user.id, noteParts.join(" · "));
       return tx.delivery.findUnique({
         where: { id },
         include: {
@@ -62,6 +78,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
       });
     });
 
+    publishRealtime("deliveries", delivery.order.pharmacyId);
+    publishRealtime("orders", delivery.order.pharmacyId);
     return jsonOk({ delivery: updated });
   });
 }

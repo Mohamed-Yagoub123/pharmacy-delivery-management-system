@@ -25,6 +25,7 @@ export default async function AdminLayout({
     ...(!isSuper ? [{ href: "/admin/patients", label: "Patients" }] : []),
     { href: "/admin/live-map", label: "Live map" },
     { href: "/admin/orders", label: "Orders" },
+    { href: "/admin/dispatch", label: "Dispatch" },
     { href: "/admin/deliveries", label: "Deliveries" },
     ...(isSuper ? [{ href: "/admin/reports", label: "Reports" }] : []),
     {

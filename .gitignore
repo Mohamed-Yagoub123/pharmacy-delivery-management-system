@@ -17,5 +17,7 @@ apps/web/prisma/*.db-journal
 apps/driver/.expo
 apps/driver/ios
 apps/driver/android
+apps/web/public/proof/*
+!apps/web/public/proof/.gitkeep
 .vscode
 .idea

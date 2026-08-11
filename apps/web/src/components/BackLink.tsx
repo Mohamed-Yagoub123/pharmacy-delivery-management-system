@@ -8,22 +8,19 @@ export function BackLink({
   label?: string;
 }) {
   return (
-    <Link
-      href={href}
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "0.4rem",
-        color: "var(--brand)",
-        fontWeight: 600,
-        fontSize: "0.95rem",
-        width: "fit-content",
-      }}
-    >
-      <span aria-hidden="true" style={{ fontSize: "1.15rem", lineHeight: 1 }}>
-        ←
+    <Link href={href} className="back-link">
+      <span className="back-link-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path
+            d="M10 3.5L5.5 8L10 12.5"
+            stroke="currentColor"
+            strokeWidth="1.75"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </span>
-      {label}
+      <span>{label}</span>
     </Link>
   );
 }

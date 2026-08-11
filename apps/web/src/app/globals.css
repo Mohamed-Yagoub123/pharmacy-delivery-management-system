@@ -228,6 +228,90 @@ form.card {
   background: var(--brand-soft);
 }
 
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: fit-content;
+  padding: 0.45rem 0.85rem 0.45rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--brand-dark);
+  font-weight: 650;
+  font-size: 0.92rem;
+  box-shadow: 0 1px 0 rgba(18, 36, 28, 0.04);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.back-link:hover {
+  background: #f3faf6;
+  border-color: #b9cbbf;
+  color: var(--brand);
+}
+
+.back-link:active {
+  transform: translateY(1px);
+}
+
+.back-link-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+.report-period {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+  margin-top: 0.85rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 12px;
+  background: #eef7f2;
+  border: 1px solid #d3e8dc;
+}
+
+.report-period-label {
+  font-weight: 700;
+  color: var(--brand-dark);
+  font-size: 0.92rem;
+}
+
+.report-period-range {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.report-period-controls {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.report-period-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.report-period-custom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.stat-hint {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -315,6 +399,13 @@ form.card {
   color: var(--brand-dark);
 }
 
+.cell-clip {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .table-wrap {
   overflow: auto;
 }
@@ -359,6 +450,12 @@ form.card {
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  min-width: 0;
+}
+
+.person-cell .cell-clip {
+  min-width: 0;
+  flex: 1;
 }
 
 .avatar {
@@ -807,4 +904,80 @@ form.card {
     height: auto;
     position: relative;
   }
+}
+
+.dispatch-board {
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 5.5rem;
+}
+
+.dispatch-group {
+  padding: 0;
+  overflow: hidden;
+}
+
+.dispatch-group-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--line);
+  background: #f7fbf8;
+  flex-wrap: wrap;
+}
+
+.dispatch-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.dispatch-meta {
+  color: var(--muted);
+  font-weight: 500;
+  margin-left: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.dispatch-bar {
+  position: sticky;
+  bottom: 0.75rem;
+  z-index: 20;
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 12px 30px rgba(18, 36, 28, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.dispatch-bar-info {
+  font-size: 0.95rem;
+}
+
+.dispatch-bar-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dispatch-bar-actions select {
+  min-width: min(240px, 100%);
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 0.65rem 0.8rem;
+  background: white;
+}
+
+.dispatch-bar-error {
+  color: var(--danger);
+  font-size: 0.9rem;
 }

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { pharmacyScope } from "@/lib/auth";
 import { jsonError, jsonOk, withAuth } from "@/lib/api";
+import { publishRealtime } from "@/lib/realtime";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -76,6 +77,8 @@ export async function POST(req: NextRequest, ctx: Ctx) {
         return nextOrder;
       });
 
+      publishRealtime("orders", order.pharmacyId);
+      publishRealtime("deliveries", order.pharmacyId);
       return jsonOk({ order: updated });
     }
   );

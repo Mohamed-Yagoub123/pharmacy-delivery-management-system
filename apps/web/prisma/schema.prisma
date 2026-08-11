@@ -126,6 +126,10 @@ model Delivery {
   deliveryLat   Float?
   deliveryLng   Float?
   qrVerifiedAt  DateTime?
+  proofPhotoUrl     String?
+  signatureName     String?
+  completionNotes   String?
+  failurePhotoUrl   String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
   events        DeliveryStatusEvent[]

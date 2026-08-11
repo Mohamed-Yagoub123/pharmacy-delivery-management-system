@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Linking,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -11,6 +13,7 @@ import {
 } from "react-native";
 import MapView, { Marker } from "react-native-maps";
 import * as Location from "expo-location";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { api } from "@/lib/api";
 
@@ -41,6 +44,10 @@ export default function DeliveryDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [failReason, setFailReason] = useState("");
   const [manualCode, setManualCode] = useState("");
+  const [notes, setNotes] = useState("");
+  const [signatureName, setSignatureName] = useState("");
+  const [proofPhoto, setProofPhoto] = useState<string | null>(null);
+  const [failPhoto, setFailPhoto] = useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -66,6 +73,25 @@ export default function DeliveryDetailScreen() {
       `${o.addressLine1} ${o.city} ${o.state} ${o.postalCode}`
     );
   }, [delivery]);
+
+  async function pickPhoto(kind: "proof" | "fail") {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      setError("Camera permission is required for proof photos");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      quality: 0.55,
+      base64: true,
+      exif: false,
+    });
+    if (result.canceled || !result.assets?.[0]?.base64) return;
+    const asset = result.assets[0];
+    const mime = asset.mimeType || "image/jpeg";
+    const dataUrl = `data:${mime};base64,${asset.base64}`;
+    if (kind === "proof") setProofPhoto(dataUrl);
+    else setFailPhoto(dataUrl);
+  }
 
   async function startDelivery() {
     if (!delivery) return;
@@ -95,6 +121,9 @@ export default function DeliveryDetailScreen() {
           qrPayload,
           lat: loc.coords.latitude,
           lng: loc.coords.longitude,
+          notes: notes.trim() || undefined,
+          signatureName: signatureName.trim() || undefined,
+          proofPhotoBase64: proofPhoto || undefined,
         }),
       });
       await load();
@@ -115,7 +144,11 @@ export default function DeliveryDetailScreen() {
     try {
       await api(`/api/deliveries/${delivery.id}/fail`, {
         method: "POST",
-        body: JSON.stringify({ failureReason: failReason.trim() }),
+        body: JSON.stringify({
+          failureReason: failReason.trim(),
+          notes: notes.trim() || undefined,
+          failurePhotoBase64: failPhoto || undefined,
+        }),
       });
       await load();
     } catch (err) {
@@ -127,9 +160,8 @@ export default function DeliveryDetailScreen() {
 
   useEffect(() => {
     if (scanned && delivery?.status === "OUT_FOR_DELIVERY") {
-      completeDelivery(String(scanned));
+      setManualCode(String(scanned));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanned, delivery?.id, delivery?.status]);
 
   if (loading) {
@@ -151,7 +183,7 @@ export default function DeliveryDetailScreen() {
   const o = delivery.order;
 
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>{o.orderNumber}</Text>
       <Text style={styles.badge}>{delivery.status.replaceAll("_", " ")}</Text>
       <Text style={styles.section}>
@@ -207,6 +239,29 @@ export default function DeliveryDetailScreen() {
 
       {delivery.status === "OUT_FOR_DELIVERY" ? (
         <>
+          <Text style={styles.section}>Proof of delivery</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Signed by (recipient name)"
+            value={signatureName}
+            onChangeText={setSignatureName}
+          />
+          <TextInput
+            style={[styles.input, styles.notes]}
+            placeholder="Delivery notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
+          <Pressable style={styles.buttonSecondary} onPress={() => pickPhoto("proof")}>
+            <Text style={styles.buttonSecondaryText}>
+              {proofPhoto ? "Retake proof photo" : "Take proof photo"}
+            </Text>
+          </Pressable>
+          {proofPhoto ? (
+            <Image source={{ uri: proofPhoto }} style={styles.preview} />
+          ) : null}
+
           <Pressable
             style={styles.button}
             onPress={() =>
@@ -234,12 +289,26 @@ export default function DeliveryDetailScreen() {
 
       {!["DELIVERED", "CANCELLED", "FAILED"].includes(delivery.status) ? (
         <>
+          <Text style={styles.section}>Cannot complete</Text>
           <TextInput
             style={styles.input}
-            placeholder="Cannot complete — reason"
+            placeholder="Failure reason"
             value={failReason}
             onChangeText={setFailReason}
           />
+          <TextInput
+            style={[styles.input, styles.notes]}
+            placeholder="Extra notes (optional)"
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+          />
+          <Pressable style={styles.buttonSecondary} onPress={() => pickPhoto("fail")}>
+            <Text style={styles.buttonSecondaryText}>
+              {failPhoto ? "Retake failure photo" : "Take failure photo"}
+            </Text>
+          </Pressable>
+          {failPhoto ? <Image source={{ uri: failPhoto }} style={styles.preview} /> : null}
           <Pressable style={styles.danger} onPress={failDelivery} disabled={busy}>
             <Text style={styles.buttonText}>Mark failed</Text>
           </Pressable>
@@ -248,19 +317,19 @@ export default function DeliveryDetailScreen() {
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {busy ? <ActivityIndicator color="#0f6b4c" /> : null}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 8 },
-  title: { fontSize: 22, fontWeight: "700" },
-  section: { fontWeight: "600", marginTop: 4 },
-  muted: { color: "#5c6b63" },
+  container: { padding: 16, gap: 8, paddingBottom: 40 },
+  title: { fontSize: 22, fontWeight: "700", color: "#12241c" },
+  section: { fontWeight: "700", marginTop: 8, color: "#0a4d37" },
+  muted: { color: "#5a6d63" },
   badge: {
     alignSelf: "flex-start",
-    backgroundColor: "#fff1e0",
-    color: "#b54708",
+    backgroundColor: "#e8f3ee",
+    color: "#0a4d37",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
@@ -272,15 +341,15 @@ const styles = StyleSheet.create({
   button: {
     backgroundColor: "#0f6b4c",
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
   },
   buttonSecondary: {
     backgroundColor: "white",
     borderWidth: 1,
-    borderColor: "#d7e0db",
+    borderColor: "#d3dfd8",
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
   },
   buttonText: { color: "white", fontWeight: "700" },
@@ -288,15 +357,22 @@ const styles = StyleSheet.create({
   danger: {
     backgroundColor: "#b42318",
     padding: 14,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: "center",
   },
   input: {
     borderWidth: 1,
-    borderColor: "#d7e0db",
-    borderRadius: 10,
+    borderColor: "#d3dfd8",
+    borderRadius: 12,
     padding: 12,
     backgroundColor: "white",
+  },
+  notes: { minHeight: 72, textAlignVertical: "top" },
+  preview: {
+    width: "100%",
+    height: 180,
+    borderRadius: 12,
+    backgroundColor: "#eef3f0",
   },
   error: { color: "#b42318" },
 });
